@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Glass Meeting Notes — Phone Demo</title>
+<style>
+  :root{ --bg:#06070a; --panel:#111319; --accent:#00D4AA; --text:#e8eaed; --muted:#8b93a1; }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:16px; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
+    display:flex; flex-direction:column; align-items:center; gap:16px;
+    min-height:100vh;
+  }
+  h1{font-size:16px;margin:0 0 2px}
+  .sub{font-size:12px;color:var(--muted);margin-bottom:4px;text-align:center}
+  .hud-stage{
+    width:100%; display:flex; justify-content:center; align-items:flex-start;
+  }
+  .hud-wrap{
+    position:relative; overflow:hidden; border-radius:28px;
+    border:3px solid #222; box-shadow:0 10px 30px rgba(0,0,0,.6);
+    background:#000;
+  }
+  .hud-wrap iframe{
+    width:600px; height:600px; border:0; display:block;
+    transform-origin: top left;
+  }
+  .hint{font-size:11px;color:var(--muted);text-align:center;max-width:420px}
+  .panel{
+    width:100%; max-width:480px; background:var(--panel); border-radius:14px;
+    padding:14px; display:flex; flex-direction:column; gap:10px;
+  }
+  .panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 2px}
+  .row{display:flex;flex-wrap:wrap;gap:8px}
+  button{
+    flex:1 1 auto; min-width:118px; padding:10px 8px; border:none; border-radius:10px;
+    background:#1b1f29; color:var(--text); font-size:12.5px; font-weight:600; cursor:pointer;
+  }
+  button:active{background:#262c3a}
+  button.primary{background:var(--accent); color:#001b14}
+  .sim-label{font-size:10px;color:var(--muted);display:block;margin-top:2px;font-weight:400}
+  #cam-area{font-size:12px;color:var(--muted)}
+  #cam-area video, #cam-area img{width:100%;border-radius:10px;margin-top:8px}
+  footer{font-size:10px;color:var(--muted);text-align:center;max-width:480px;padding-bottom:24px}
+</style>
+</head>
+<body>
+  <h1>Glass Meeting Notes — Phone Demo</h1>
+  <div class="sub">Simulates the 600x600 smart-glasses HUD on a phone screen.<br>
+    Glasses hardware isn't available, so the buttons below stand in for voice,<br>
+    temple-tap and gesture input.</div>
+
+  <div class="hud-stage">
+    <div class="hud-wrap" id="hud-wrap">
+      <iframe id="hud" src="index.html?demo=1" title="Glass Meeting Notes HUD"></iframe>
+    </div>
+  </div>
+  <div class="hint">If the HUD above still shows Sign In, tap "Temple tap: open app" below — the demo
+    skips Supabase/Stripe auth since this is a local walkthrough, not a live account.</div>
+
+  <div class="panel">
+    <h2>Temple tap / gesture (open app)</h2>
+    <div class="row">
+      <button class="primary" onclick="callApp('showApp')">Open app (skip sign-in)</button>
+      <button onclick="callApp('showMeetings')">Meetings list</button>
+      <button onclick="callApp('showSettings')">Settings</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Voice command simulation</h2>
+    <div class="row">
+      <button onclick="callApp('toggleRecord')">Start / stop recording<span class="sim-label">simulated, no microphone needed</span></button>
+      <button onclick="callApp('togglePause')">Pause / resume</button>
+    </div>
+    <div class="row">
+      <button onclick="injectSample()">Say a sample line</button>
+      <button onclick="injectBatch()">Simulate 4-line exchange</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Review &amp; export</h2>
+    <div class="row">
+      <button onclick="callApp('generateSummary')">AI summary</button>
+      <button onclick="callApp('exportMeeting')">Export .txt</button>
+      <button onclick="callApp('exportToNotion')">Export to Notion</button>
+      <button onclick="callApp('newMeeting')">New meeting</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Camera input (optional)</h2>
+    <div class="row">
+      <button onclick="tryCamera()">Try camera preview</button>
+    </div>
+    <div id="cam-area">Camera access needs HTTPS or localhost. On plain LAN http this will
+      usually fail gracefully below — that's expected, not a bug.</div>
+  </div>
+
+  <footer>
+    Demo only. Nothing here signs in, charges a card, or publishes anything.
+    Sample transcript lines are fictional placeholder dialogue.
+  </footer>
+
+<script>
+  var iframe = document.getElementById('hud');
+  var wrap = document.getElementById('hud-wrap');
+  var SAMPLE_LINES = [
+    ['Alex', "Let's kick off — can everyone see the roadmap doc?"],
+    ['Jordan', "Yep, looking at it now. Q3 scope looks tight but doable."],
+    ['Alex', "Action item: send the updated timeline by Friday."],
+    ['Jordan', "Agreed. I'll also loop in design before we lock the budget."]
+  ];
+  var sampleIdx = 0;
+
+  function fitStage() {
+    var maxW = Math.max(1, Math.min(window.innerWidth - 38, 600));
+    var scale = maxW / 600;
+    iframe.style.transform = 'scale(' + scale + ')';
+    wrap.style.width = (600 * scale + 6) + 'px';
+    wrap.style.height = (600 * scale) + 'px';
+  }
+  window.addEventListener('resize', fitStage);
+  window.addEventListener('orientationchange', fitStage);
+  fitStage();
+
+  function callApp(fnName) {
+    try {
+      var win = iframe.contentWindow;
+      if (win && typeof win[fnName] === 'function') {
+        win[fnName]();
+      } else {
+        alert('HUD not ready yet — wait for it to load, then try again.');
+      }
+    } catch (err) {
+      alert('Could not reach the HUD frame: ' + err.message);
+    }
+  }
+
+  function injectSample() {
+    try {
+      var win = iframe.contentWindow;
+      var pair = SAMPLE_LINES[sampleIdx % SAMPLE_LINES.length];
+      sampleIdx++;
+      if (win && typeof win.demoInjectLine === 'function') {
+        win.demoInjectLine(pair[1], pair[0]);
+      } else {
+        alert('HUD not ready yet — wait for it to load, then try again.');
+      }
+    } catch (err) {
+      alert('Could not reach the HUD frame: ' + err.message);
+    }
+  }
+
+  function injectBatch() {
+    var win = iframe.contentWindow;
+    if (!win || typeof win.demoInjectLine !== 'function') {
+      alert('HUD not ready yet — wait for it to load, then try again.');
+      return;
+    }
+    SAMPLE_LINES.forEach(function (pair, i) {
+      setTimeout(function () { win.demoInjectLine(pair[1], pair[0]); }, i * 350);
+    });
+  }
+
+  function tryCamera() {
+    var area = document.getElementById('cam-area');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      area.textContent = 'getUserMedia isn\'t available in this context (needs HTTPS or localhost). Falling back: no live preview.';
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(function (stream) {
+        area.innerHTML = '';
+        var video = document.createElement('video');
+        video.autoplay = true;
+        video.playsInline = true;
+        video.srcObject = stream;
+        area.appendChild(video);
+      })
+      .catch(function (err) {
+        area.textContent = 'Camera unavailable here (' + err.message + '). This is expected over plain http — serve via HTTPS or localhost for a live preview.';
+      });
+  }
+</script>
+</body>
+</html>

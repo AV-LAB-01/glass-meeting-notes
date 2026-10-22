@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="mrbd-web-app-capable" content="yes">
+<!-- GA4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0985K3ZXDR"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0985K3ZXDR');</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=600,height=600,initial-scale=1">
+<title>Glass Meeting Notes — Live HUD Transcription</title>
+<meta name="description" content="Live meeting transcription and AI summary on Meta Ray-Ban smart glasses. Real-time speech-to-text on your HUD.">
+<meta name="keywords" content="meeting notes, smart glasses, Meta Ray-Ban, transcription, AI summary, HUD">
+<meta name="author" content="AeternusVita">
+<meta name="robots" content="index,follow">
+<!-- Open Graph -->
+<meta property="og:title" content="Glass Meeting Notes — Live HUD Transcription">
+<meta property="og:description" content="Real-time meeting transcription and AI summary on Meta Ray-Ban smart glasses.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aeternusvita.io/wearables/glass-meeting-notes/">
+<meta property="og:image" content="https://aeternusvita.io/wearables/glass-meeting-notes/og-image.png">
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Glass Meeting Notes">
+<meta name="twitter:description" content="Live meeting transcription on your smart glasses HUD.">
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4F46E5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Structured Data -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Glass Meeting Notes","applicationCategory":"ProductivityApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"9.99","priceCurrency":"USD","availability":"https://schema.org/InStock"},"description":"Live meeting transcription and AI summary for Meta Ray-Ban smart glasses HUD.","author":{"@type":"Organization","name":"AeternusVita","url":"https://aeternusvita.io"}}
+</script>
+<!-- Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Stripe -->
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+:root{--accent:#4F46E5;--bg:#000;--surface:#0d0d0d;--surface2:#1a1a1a;--text:#fff;--text2:#999;--danger:#ff4444;--radius:8px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:600px;height:600px;background:var(--bg);color:var(--text);font-family:'SF Pro Display',system-ui,-apple-system,sans-serif;overflow:hidden;font-size:13px}
+[dir="rtl"]{direction:rtl;text-align:right}
+
+/* Screens */
+.screen{display:none;width:100%;height:100%;flex-direction:column;position:absolute;top:0;left:0}
+.screen.active{display:flex}
+
+/* Cookie Banner */
+#cookie-banner{position:fixed;bottom:0;left:0;width:100%;background:var(--surface2);padding:10px 16px;display:none;align-items:center;justify-content:space-between;z-index:999;font-size:11px}
+#cookie-banner.show{display:flex}
+#cookie-banner button{background:var(--accent);color:#000;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;font-size:11px;margin-left:6px}
+#cookie-banner .decline{background:transparent;color:var(--text2);border:1px solid var(--text2)}
+
+/* Auth Screen */
+#auth-screen{justify-content:center;align-items:center;padding:40px}
+#auth-screen h1{color:var(--accent);font-size:22px;margin-bottom:4px}
+#auth-screen .subtitle{color:var(--text2);font-size:12px;margin-bottom:28px}
+#auth-screen input{width:260px;padding:10px 14px;background:var(--surface2);border:1px solid #333;border-radius:var(--radius);color:var(--text);font-size:13px;margin-bottom:10px;outline:none}
+#auth-screen input:focus{border-color:var(--accent)}
+.auth-btn{width:260px;padding:10px;border:none;border-radius:var(--radius);font-size:13px;cursor:pointer;margin-bottom:8px;font-weight:600}
+.auth-btn.primary{background:var(--accent);color:#000}
+.auth-btn.google{background:#fff;color:#333}
+.auth-btn.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.auth-toggle{color:var(--text2);font-size:11px;margin-top:12px;cursor:pointer}
+.auth-toggle span{color:var(--accent)}
+.auth-error{color:var(--danger);font-size:11px;margin-bottom:8px;min-height:16px}
+
+/* Paywall */
+#paywall-screen{justify-content:center;align-items:center;padding:40px}
+#paywall-screen h2{color:var(--accent);font-size:20px;margin-bottom:8px}
+#paywall-screen p{color:var(--text2);font-size:13px;text-align:center;max-width:320px;margin-bottom:20px}
+.price-tag{font-size:36px;color:var(--text);font-weight:700;margin-bottom:4px}
+.price-tag span{font-size:14px;color:var(--text2);font-weight:400}
+
+/* Main App */
+#app-screen{flex-direction:column}
+.top-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--surface);border-bottom:1px solid #1a1a1a;min-height:40px}
+.top-bar .title{font-weight:700;font-size:14px;color:var(--accent)}
+.top-bar .timer{font-family:'SF Mono',monospace;font-size:13px;color:var(--text2)}
+.top-bar .status-dot{width:8px;height:8px;border-radius:50%;background:var(--text2);margin-right:6px;flex-shrink:0}
+.top-bar .status-dot.recording{background:#ff3b30;animation:pulse 1s infinite}
+.top-bar .status-dot.paused{background:#ff9500}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.top-icons{display:flex;gap:8px}
+.top-icons button{background:none;border:none;color:var(--text2);cursor:pointer;font-size:16px;padding:4px}
+
+/* Tabs */
+.tabs{display:flex;background:var(--surface);border-bottom:1px solid #1a1a1a}
+.tabs button{flex:1;padding:8px;background:none;border:none;color:var(--text2);font-size:12px;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* Content area */
+.content{flex:1;overflow-y:auto;padding:10px 12px;scrollbar-width:thin;scrollbar-color:var(--surface2) transparent}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-thumb{background:var(--surface2);border-radius:2px}
+
+/* Transcript */
+.transcript-line{padding:6px 0;border-bottom:1px solid #111;font-size:12px;line-height:1.5}
+.transcript-line .time{color:var(--accent);font-family:monospace;font-size:10px;margin-right:6px}
+.transcript-line .speaker-tag{color:var(--accent);font-weight:600;font-size:11px}
+.transcript-line.interim{opacity:0.5;font-style:italic}
+.no-content{display:flex;align-items:center;justify-content:center;height:100%;color:var(--text2);font-size:13px}
+
+/* Summary */
+.summary-block{background:var(--surface);border-radius:var(--radius);padding:12px;margin-bottom:8px}
+.summary-block h3{color:var(--accent);font-size:12px;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px}
+.summary-block p,.summary-block li{font-size:12px;line-height:1.6;color:var(--text2)}
+.summary-block ul{padding-left:16px}
+
+/* Controls */
+.controls{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px;background:var(--surface);border-top:1px solid #1a1a1a}
+.ctrl-btn{border:none;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;transition:transform 0.1s}
+.ctrl-btn:active{transform:scale(0.9)}
+.ctrl-btn.record{background:var(--accent);color:#000}
+.ctrl-btn.record.active{background:#ff3b30}
+.ctrl-btn.secondary{background:var(--surface2);color:var(--text)}
+.ctrl-btn:disabled{opacity:0.3;cursor:default}
+.ctrl-btn-label{font-size:9px;color:var(--text2);text-align:center;margin-top:2px}
+.ctrl-group{display:flex;flex-direction:column;align-items:center}
+
+/* Settings */
+#settings-screen{flex-direction:column}
+.settings-header{display:flex;align-items:center;padding:12px;background:var(--surface);border-bottom:1px solid #1a1a1a}
+.settings-header button{background:none;border:none;color:var(--accent);cursor:pointer;font-size:13px;margin-right:12px}
+.settings-header h2{font-size:15px}
+.setting-item{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid #111}
+.setting-item label{font-size:13px}
+.setting-item select{background:var(--surface2);color:var(--text);border:1px solid #333;border-radius:4px;padding:4px 8px;font-size:12px}
+
+/* Saved Meetings */
+#meetings-screen{flex-direction:column}
+.meetings-header{display:flex;align-items:center;padding:12px;background:var(--surface);border-bottom:1px solid #1a1a1a}
+.meetings-header button{background:none;border:none;color:var(--accent);cursor:pointer;font-size:13px;margin-right:12px}
+.meetings-header h2{font-size:15px}
+.meeting-card{padding:12px;border-bottom:1px solid #111;cursor:pointer}
+.meeting-card:hover{background:var(--surface)}
+.meeting-card .m-title{font-size:13px;font-weight:600;margin-bottom:2px}
+.meeting-card .m-meta{font-size:11px;color:var(--text2)}
+.meeting-card .m-actions{display:flex;gap:8px;margin-top:6px}
+.meeting-card .m-actions button{background:var(--surface2);color:var(--text2);border:none;padding:3px 8px;border-radius:4px;font-size:10px;cursor:pointer}
+.meeting-card .m-actions button.del{color:var(--danger)}
+
+/* Footer */
+.footer-links{display:flex;justify-content:center;gap:12px;padding:6px;font-size:10px}
+.footer-links a{color:var(--text2);text-decoration:none}
+
+/* Voice activity indicator */
+.voice-bar{display:flex;align-items:flex-end;gap:2px;height:16px;margin:0 8px}
+.voice-bar span{width:3px;background:var(--accent);border-radius:1px;transition:height 0.1s}
+</style>
+</head>
+<body>
+
+<!-- Cookie Banner -->
+<div id="cookie-banner">
+  <span data-i18n="cookie_banner">We use cookies for authentication and analytics.</span>
+  <div>
+    <button class="decline" onclick="declineCookies()" data-i18n="decline_cookies">Decline</button>
+    <button onclick="acceptCookies()" data-i18n="accept_cookies">Accept</button>
+  </div>
+</div>
+
+<!-- Onboarding Screen (always shown first — see the value and try the core action before any sign-up or paywall) -->
+<div id="onboarding-screen" class="screen active" style="justify-content:center;align-items:center;padding:30px;text-align:center">
+  <h1 data-i18n="app_name">Meeting Notes</h1>
+  <div class="subtitle">Meta Ray-Ban HUD</div>
+  <p style="color:var(--text2);font-size:13px;max-width:280px;margin:14px 0;line-height:1.5">
+    <span data-i18n="onboarding_pitch">Hands-free meeting notes on your glasses HUD: live transcript, speaker tags, and an instant summary — no typing, no phone.</span>
+  </p>
+  <div id="onboarding-demo" style="width:260px;min-height:60px;background:var(--surface2);border:1px solid #333;border-radius:var(--radius);padding:10px;font-size:11px;text-align:left;color:var(--text2);margin-bottom:14px">
+    <span data-i18n="onboarding_demo_hint">Tap "See it work" for a live sample</span>
+  </div>
+  <button class="auth-btn secondary" style="width:260px;margin-bottom:10px" onclick="runOnboardingDemo()" data-i18n="onboarding_try">&#x25B6; See it work</button>
+  <button class="auth-btn primary" style="width:260px" onclick="finishOnboarding()" data-i18n="onboarding_start">Get Started — It's Free</button>
+  <a href="demo.html" style="display:block;margin-top:10px;font-size:11px;color:var(--accent);text-align:center">No glasses? Try the phone demo &rarr;</a>
+</div>
+
+<!-- Auth Screen (reached after onboarding, only when an account is needed) -->
+<div id="auth-screen" class="screen">
+  <h1 data-i18n="app_name">Meeting Notes</h1>
+  <div class="subtitle">Meta Ray-Ban HUD</div>
+  <div class="auth-error" id="auth-error"></div>
+  <input type="email" id="auth-email" data-i18n-placeholder="email" placeholder="Email">
+  <input type="password" id="auth-password" data-i18n-placeholder="password" placeholder="Password">
+  <button class="auth-btn primary" id="auth-submit" data-i18n="login">Sign In</button>
+  <button class="auth-btn google" onclick="googleLogin()">
+    <span data-i18n="google_sso">Continue with Google</span>
+  </button>
+  <div class="auth-toggle" id="auth-toggle" onclick="toggleAuthMode()">
+    Don't have an account? <span data-i18n="sign_up">Sign Up</span>
+  </div>
+</div>
+
+<!-- Paywall Screen -->
+<div id="paywall-screen" class="screen">
+  <h2 data-i18n="paywall_title">Upgrade to Pro</h2>
+  <p data-i18n="paywall_desc">Unlimited meetings, AI summaries, and exports for $9.99/mo</p>
+  <div class="price-tag">$9.99<span>/mo</span></div>
+  <button class="auth-btn primary" onclick="subscribe()" data-i18n="subscribe" style="width:260px;margin-top:16px">Subscribe</button>
+  <button class="auth-btn secondary" onclick="showApp()" style="width:260px">Continue Free Trial</button>
+</div>
+
+<!-- Main App -->
+<div id="app-screen" class="screen">
+  <div class="top-bar">
+    <div style="display:flex;align-items:center">
+      <div class="status-dot" id="status-dot"></div>
+      <span class="title" data-i18n="app_name">Meeting Notes</span>
+    </div>
+    <div class="voice-bar" id="voice-bar">
+      <span style="height:4px"></span><span style="height:4px"></span><span style="height:4px"></span><span style="height:4px"></span><span style="height:4px"></span>
+    </div>
+    <span class="timer" id="timer">00:00:00</span>
+    <div class="top-icons">
+      <button onclick="showMeetings()" title="Saved">&#x1F4C1;</button>
+      <button onclick="showSettings()" title="Settings">&#x2699;</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="active" data-tab="transcript" data-i18n="transcript">Transcript</button>
+    <button data-tab="summary" data-i18n="summary">Summary</button>
+  </div>
+
+  <div class="content" id="content">
+    <div id="transcript-view">
+      <div class="no-content" data-i18n="no_speech">Press Start to begin recording</div>
+    </div>
+    <div id="summary-view" style="display:none">
+      <div class="no-content">Record a meeting first, then generate a summary</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <button class="ctrl-btn record" id="btn-record" onclick="toggleRecord()">&#x25CF;</button>
+      <span class="ctrl-btn-label" data-i18n="start">Start</span>
+    </div>
+    <div class="ctrl-group">
+      <button class="ctrl-btn secondary" id="btn-pause" onclick="togglePause()" disabled>&#x23F8;</button>
+      <span class="ctrl-btn-label" data-i18n="pause">Pause</span>
+    </div>
+    <div class="ctrl-group">
+      <button class="ctrl-btn secondary" id="btn-summary" onclick="generateSummary()" disabled>&#x2728;</button>
+      <span class="ctrl-btn-label" data-i18n="summary">Summary</span>
+    </div>
+    <div class="ctrl-group">
+      <button class="ctrl-btn secondary" id="btn-export" onclick="exportMeeting()" disabled>&#x1F4E4;</button>
+      <span class="ctrl-btn-label" data-i18n="export">Export</span>
+    <button class="ctrl-btn secondary" id="btn-notion" onclick="exportToNotion()">&#x1F4D3;</button>
+    <span class="ctrl-btn-label" data-i18n="notion">Notion</span>
+    </div>
+    <div class="ctrl-group">
+      <button class="ctrl-btn secondary" id="btn-new" onclick="newMeeting()">&#x2795;</button>
+      <span class="ctrl-btn-label" data-i18n="new_meeting">New</span>
+    </div>
+  </div>
+
+  <div class="footer-links">
+    <a href="privacy-policy.html" data-i18n="privacy_policy">Privacy</a>
+    <a href="terms.html" data-i18n="terms">Terms</a>
+    <a href="https://aeternusvita.io/wearables">AV Wearables</a>
+    <span style="color:var(--text2)">v3.0</span>
+  </div>
+</div>
+
+<!-- Settings Screen -->
+<div id="settings-screen" class="screen">
+  <div class="settings-header">
+    <button onclick="hideSettings()">&#x2190; <span data-i18n="back">Back</span></button>
+    <h2 data-i18n="settings">Settings</h2>
+  </div>
+  <div class="content">
+    <div class="setting-item">
+      <label data-i18n="language">Language</label>
+      <select id="lang-select" onchange="changeLocale(this.value)">
+        <option value="en">English</option>
+        <option value="es">Espa&ntilde;ol</option>
+        <option value="fr">Fran&ccedil;ais</option>
+        <option value="de">Deutsch</option>
+        <option value="ja">&#x65E5;&#x672C;&#x8A9E;</option>
+        <option value="ko">&#xD55C;&#xAD6D;&#xC5B4;</option>
+        <option value="zh">&#x4E2D;&#x6587;</option>
+        <option value="pt">Portugu&ecirc;s</option>
+        <option value="it">Italiano</option>
+        <option value="ar">&#x0627;&#x0644;&#x0639;&#x0631;&#x0628;&#x064A;&#x0629;</option>
+      </select>
+    </div>
+    <div class="setting-item">
+      <label>Free Meetings Used</label>
+      <span id="meetings-used">0 / 3</span>
+    </div>
+    <div class="setting-item">
+      <label>Subscription</label>
+      <span id="sub-status">Free Trial</span>
+    </div>
+    <div class="setting-item">
+      <button class="auth-btn secondary" onclick="logout()" data-i18n="logout" style="width:100%">Sign Out</button>
+    </div>
+  </div>
+</div>
+
+<!-- Saved Meetings Screen -->
+<div id="meetings-screen" class="screen">
+  <div class="meetings-header">
+    <button onclick="hideMeetings()">&#x2190; <span data-i18n="back">Back</span></button>
+    <h2 data-i18n="saved_meetings">Saved Meetings</h2>
+  </div>
+  <div class="content" id="meetings-list"></div>
+</div>
+
+<script src="meeting-utils.js"></script>
+<script>
+const MU = window.MeetingUtils;
+const DEMO_MODE = new URLSearchParams(location.search).get('demo') === '1';
+const demoData = new Map();
+const storage = DEMO_MODE ? { getItem: k => demoData.get(k) ?? null, setItem: (k, v) => demoData.set(k, String(v)) } : localStorage;
+/* ========== CONFIG ========== */
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+const SUPABASE_ANON = 'YOUR_SUPABASE_ANON_KEY';
+const STRIPE_PK = 'YOUR_STRIPE_PUBLISHABLE_KEY';
+const FREE_LIMIT = 3;
+
+/* ========== STATE ========== */
+let supabase, stripe, currentUser = null;
+let recognition, isRecording = false, isPaused = false;
+let transcript = [], interimText = '';
+let timerInterval, timerSeconds = 0;
+let meetingCount = parseInt(storage.getItem('gmn_meetingCount') || '0');
+let isPro = storage.getItem('gmn_isPro') === 'true';
+let currentLocale = storage.getItem('gmn_locale') || 'en';
+let localeStrings = {};
+let isSignUp = false;
+let audioCtx, analyser, micStream;
+let speakerCount = 1;
+
+/* ========== INIT ========== */
+async function init() {
+  // Supabase
+  if (SUPABASE_URL !== 'YOUR_SUPABASE_URL') {
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+    const { data } = await supabase.auth.getSession();
+    // Returning, already-signed-in users skip onboarding and go straight to their app/paywall state.
+    if (data.session) { currentUser = data.session.user; checkPaywall(); }
+  }
+  // New visitors (dev mode or no session yet) land on onboarding-screen, which is already
+  // the default active screen — see the value and try the core action before any sign-up/paywall.
+
+  // Stripe
+  if (STRIPE_PK !== 'YOUR_STRIPE_PUBLISHABLE_KEY') {
+    stripe = Stripe(STRIPE_PK);
+  }
+
+  // i18n
+  await loadLocale(currentLocale);
+  document.getElementById('lang-select').value = currentLocale;
+
+  // Cookie banner
+  if (!storage.getItem('gmn_cookies')) {
+    document.getElementById('cookie-banner').classList.add('show');
+  }
+
+  // PWA
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  // Tabs
+  document.querySelectorAll('.tabs button').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  updateMeetingsUsed();
+}
+
+/* ========== COOKIES ========== */
+function acceptCookies() {
+  storage.setItem('gmn_cookies', 'accepted');
+  document.getElementById('cookie-banner').classList.remove('show');
+}
+function declineCookies() {
+  storage.setItem('gmn_cookies', 'declined');
+  document.getElementById('cookie-banner').classList.remove('show');
+  // Disable GA
+  window['ga-disable-G-0985K3ZXDR'] = true;
+}
+
+/* ========== ONBOARDING ========== */
+function runOnboardingDemo() {
+  const box = document.getElementById('onboarding-demo');
+  box.innerHTML =
+    '<div>[00:00] Speaker 1: Let\'s review the Q3 roadmap.</div>' +
+    '<div>[00:04] Speaker 2: I\'ll own the launch checklist.</div>' +
+    '<div style="margin-top:6px;color:var(--accent)">&#x2728; Summary: 1 action item &mdash; Speaker 2 owns launch checklist</div>';
+}
+function finishOnboarding() {
+  storage.setItem('gmn_onboarded', 'true');
+  if (currentUser) { checkPaywall(); }
+  else if (supabase) { showScreen('auth-screen'); }
+  else { showApp(); } // dev mode / no backend configured: use the app locally, no account needed
+}
+
+/* ========== AUTH ========== */
+function toggleAuthMode() {
+  isSignUp = !isSignUp;
+  const btn = document.getElementById('auth-submit');
+  const toggle = document.getElementById('auth-toggle');
+  if (isSignUp) {
+    btn.textContent = localeStrings.sign_up || 'Sign Up';
+    toggle.innerHTML = `Already have an account? <span>${localeStrings.login || 'Sign In'}</span>`;
+  } else {
+    btn.textContent = localeStrings.login || 'Sign In';
+    toggle.innerHTML = `Don't have an account? <span>${localeStrings.sign_up || 'Sign Up'}</span>`;
+  }
+}
+
+document.getElementById('auth-submit').addEventListener('click', async () => {
+  const email = document.getElementById('auth-email').value;
+  const pass = document.getElementById('auth-password').value;
+  const errEl = document.getElementById('auth-error');
+  errEl.textContent = '';
+  if (!email || !pass) { errEl.textContent = 'Email and password required'; return; }
+
+  if (!supabase) { showApp(); return; } // Dev mode
+
+  try {
+    let result;
+    if (isSignUp) {
+      result = await supabase.auth.signUp({ email, password: pass });
+    } else {
+      result = await supabase.auth.signInWithPassword({ email, password: pass });
+    }
+    if (result.error) throw result.error;
+    currentUser = result.data.user || result.data.session?.user;
+    checkPaywall();
+  } catch (e) {
+    errEl.textContent = e.message || 'Authentication failed';
+  }
+});
+
+async function googleLogin() {
+  if (!supabase) { showApp(); return; }
+  await supabase.auth.signInWithOAuth({ provider: 'google' });
+}
+
+async function logout() {
+  if (supabase) await supabase.auth.signOut();
+  currentUser = null;
+  showScreen('auth-screen');
+}
+
+/* ========== PAYWALL ========== */
+function checkPaywall() {
+  if (isPro || meetingCount < FREE_LIMIT) {
+    showApp();
+  } else {
+    showScreen('paywall-screen');
+  }
+}
+
+async function subscribe() {
+  if (!stripe) {
+    alert('Stripe not configured. Set YOUR_STRIPE_PUBLISHABLE_KEY.');
+    return;
+  }
+  // In production, create a checkout session via your backend
+  // For now, redirect to Stripe payment link placeholder
+  alert('Stripe checkout would open here. Configure your backend to create a checkout session.');
+}
+
+/* ========== SCREENS ========== */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showApp() { showScreen('app-screen'); }
+function showSettings() { showScreen('settings-screen'); }
+function hideSettings() { showScreen('app-screen'); }
+function showMeetings() { renderMeetingsList(); showScreen('meetings-screen'); }
+function hideMeetings() { showScreen('app-screen'); }
+
+/* ========== TABS ========== */
+function switchTab(tab) {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.tabs button[data-tab="${tab}"]`).classList.add('active');
+  document.getElementById('transcript-view').style.display = tab === 'transcript' ? 'block' : 'none';
+  document.getElementById('summary-view').style.display = tab === 'summary' ? 'block' : 'none';
+}
+
+/* ========== RECORDING ========== */
+function toggleRecord() {
+  if (isRecording) { stopRecording(); } else { startRecording(); }
+}
+
+// Demo-only hook (no mic/HTTPS needed): lets demo.html feed sample transcript lines
+// into the live transcript state, e.g. for phone-browser walkthroughs over plain http.
+function demoInjectLine(text, speaker) {
+  const tv = document.getElementById('transcript-view');
+  const nc = tv && tv.querySelector('.no-content');
+  if (nc) nc.remove();
+  transcript.push({
+    time: formatTime(timerSeconds),
+    speaker: speaker || `${(localeStrings.speaker || 'Speaker')} ${speakerCount}`,
+    text: String(text || '')
+  });
+  renderTranscript();
+  updateUI();
+}
+window.demoInjectLine = demoInjectLine;
+
+function startRecording() {
+  if (DEMO_MODE) {
+    isRecording = true;
+    isPaused = false;
+    startTimer();
+    updateUI();
+    return;
+  }
+  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+    alert('Speech recognition not supported in this browser.');
+    return;
+  }
+
+  // Check free limit
+  if (!isPro && meetingCount >= FREE_LIMIT) {
+    showScreen('paywall-screen');
+    return;
+  }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = currentLocale === 'zh' ? 'zh-CN' : currentLocale === 'ko' ? 'ko-KR' : currentLocale === 'ja' ? 'ja-JP' : currentLocale;
+
+  recognition.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) {
+        const entry = {
+          time: formatTime(timerSeconds),
+          speaker: `${localeStrings.speaker || 'Speaker'} ${speakerCount}`,
+          text: t.trim()
+        };
+        transcript.push(entry);
+        renderTranscript();
+      } else {
+        interim = t;
+      }
+    }
+    if (interim) renderInterim(interim);
+  };
+
+  recognition.onerror = (e) => {
+    if (e.error === 'not-allowed') {
+      alert(localeStrings.microphone_denied || 'Microphone access denied');
+      stopRecording();
+    }
+  };
+
+  recognition.onend = () => {
+    if (isRecording && !isPaused) recognition.start(); // Auto-restart
+  };
+
+  recognition.start();
+  isRecording = true;
+  isPaused = false;
+  startTimer();
+  startVoiceActivity();
+  updateUI();
+
+  // Clear placeholder
+  const tv = document.getElementById('transcript-view');
+  const nc = tv.querySelector('.no-content');
+  if (nc) nc.remove();
+}
+
+function stopRecording() {
+  isRecording = false;
+  if (recognition) recognition.stop();
+  isPaused = false;
+  stopTimer();
+  stopVoiceActivity();
+  updateUI();
+
+  // Save meeting
+  if (transcript.length > 0) {
+    saveMeeting();
+    meetingCount++;
+    storage.setItem('gmn_meetingCount', meetingCount.toString());
+    updateMeetingsUsed();
+  }
+}
+
+function togglePause() {
+  if (!isRecording) return;
+  if (isPaused) {
+    isPaused = false;
+    if (recognition) recognition.start();
+    startTimer();
+  } else {
+    isPaused = true;
+    if (recognition) recognition.stop();
+    stopTimer();
+  }
+  updateUI();
+}
+
+function updateUI() {
+  const dot = document.getElementById('status-dot');
+  const recBtn = document.getElementById('btn-record');
+  const pauseBtn = document.getElementById('btn-pause');
+  const sumBtn = document.getElementById('btn-summary');
+  const expBtn = document.getElementById('btn-export');
+  const notionBtn = document.getElementById('btn-notion');
+
+  dot.className = 'status-dot';
+  if (isRecording && !isPaused) dot.classList.add('recording');
+  else if (isPaused) dot.classList.add('paused');
+
+  recBtn.classList.toggle('active', isRecording);
+  recBtn.innerHTML = isRecording ? '&#x25A0;' : '&#x25CF;';
+  recBtn.parentElement.querySelector('.ctrl-btn-label').textContent = isRecording ? (localeStrings.stop || 'Stop') : (localeStrings.start || 'Start');
+
+  pauseBtn.disabled = !isRecording;
+  pauseBtn.innerHTML = isPaused ? '&#x25B6;' : '&#x23F8;';
+  pauseBtn.parentElement.querySelector('.ctrl-btn-label').textContent = isPaused ? (localeStrings.resume || 'Resume') : (localeStrings.pause || 'Pause');
+
+  sumBtn.disabled = transcript.length === 0;
+  expBtn.disabled = transcript.length === 0;
+  notionBtn.disabled = transcript.length === 0;
+}
+
+/* ========== TRANSCRIPT RENDERING ========== */
+function renderTranscript() {
+  const tv = document.getElementById('transcript-view');
+  tv.innerHTML = transcript.map(e =>
+    `<div class="transcript-line"><span class="time">${MU.escapeHTML(e.time)}</span><span class="speaker-tag">${MU.escapeHTML(e.speaker)}:</span> ${MU.escapeHTML(e.text)}</div>`
+  ).join('');
+  // Auto-scroll
+  const content = document.getElementById('content');
+  content.scrollTop = content.scrollHeight;
+}
+
+function renderInterim(text) {
+  const existing = document.querySelector('.transcript-line.interim');
+  if (existing) existing.textContent = text;
+  else {
+    const tv = document.getElementById('transcript-view');
+    tv.insertAdjacentHTML('beforeend', `<div class="transcript-line interim">${MU.escapeHTML(text)}</div>`);
+  }
+  const content = document.getElementById('content');
+  content.scrollTop = content.scrollHeight;
+}
+
+/* ========== TIMER ========== */
+function startTimer() {
+  stopTimer();
+  timerInterval = setInterval(() => {
+    timerSeconds++;
+    document.getElementById('timer').textContent = formatTime(timerSeconds);
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+}
+
+function formatTime(s) {
+  return MU.formatTime(s);
+}
+
+/* ========== VOICE ACTIVITY ========== */
+function startVoiceActivity() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+    if (!isRecording) { stream.getTracks().forEach(t => t.stop()); return; }
+    micStream = stream;
+    audioCtx = new AudioContext();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 64;
+    const src = audioCtx.createMediaStreamSource(stream);
+    src.connect(analyser);
+    animateVoiceBars();
+  }).catch(() => {});
+}
+
+function animateVoiceBars() {
+  if (!isRecording) return;
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(data);
+  const bars = document.querySelectorAll('#voice-bar span');
+  bars.forEach((bar, i) => {
+    const val = data[i * 2] || 0;
+    bar.style.height = Math.max(4, val / 8) + 'px';
+  });
+  requestAnimationFrame(animateVoiceBars);
+}
+
+function stopVoiceActivity() {
+  if (micStream) micStream.getTracks().forEach(t => t.stop());
+  if (audioCtx) audioCtx.close();
+}
+
+/* ========== SPEAKER DETECTION ========== */
+// Simple heuristic: detect silence gaps to increment speaker
+let lastSpeechTime = 0;
+const SPEAKER_GAP = 3000; // 3s silence = new speaker
+
+setInterval(() => {
+  if (!isRecording || isPaused) return;
+  if (analyser) {
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(data);
+    const avg = data.reduce((a, b) => a + b, 0) / data.length;
+    if (avg > 20) {
+      if (MU.speakerGapExceeded(lastSpeechTime, Date.now(), SPEAKER_GAP) && lastSpeechTime > 0) {
+        speakerCount = (speakerCount % 4) + 1; // Cycle 1-4
+      }
+      lastSpeechTime = Date.now();
+    }
+  }
+}, 500);
+
+/* ========== AI SUMMARY ========== */
+async function generateSummary() {
+  if (transcript.length === 0) return;
+
+  switchTab('summary');
+  const sv = document.getElementById('summary-view');
+  sv.innerHTML = `<div class="no-content">${localeStrings.generating_summary || 'Generating summary...'}</div>`;
+
+  const fullText = transcript.map(e => `[${e.time}] ${e.speaker}: ${e.text}`).join('\n');
+
+  // Client-side extractive summary
+  const sentences = fullText.split(/[.!?]\s+/).filter(s => s.length > 10);
+  const keyPoints = sentences.slice(0, Math.min(5, sentences.length));
+  const speakers = [...new Set(transcript.map(e => e.speaker))];
+  const duration = formatTime(timerSeconds);
+  const wordCount = MU.wordCount(transcript);
+
+  // Keep transcripts local; this static app has no summary endpoint.
+  const summary = {
+    overview: `Meeting lasted ${duration} with ${speakers.length} participant(s) and ${wordCount} words spoken.`,
+    keyPoints: keyPoints.map(s => s.trim().substring(0, 100)),
+    actionItems: extractActionItems(fullText),
+    participants: speakers
+  };
+  renderSummary(summary, speakers, duration, wordCount);
+}
+
+function extractActionItems(text) {
+  const patterns = [/need to (.+?)[.!]/gi, /should (.+?)[.!]/gi, /will (.+?)[.!]/gi, /action.?item.?:?\s*(.+)/gi, /todo.?:?\s*(.+)/gi];
+  const items = [];
+  patterns.forEach(p => {
+    let m;
+    while ((m = p.exec(text)) !== null && items.length < 5) {
+      items.push(m[1].trim().substring(0, 80));
+    }
+  });
+  return items.length > 0 ? items : ['No explicit action items detected'];
+}
+
+function renderSummary(summary, speakers, duration, wordCount) {
+  const sv = document.getElementById('summary-view');
+  sv.innerHTML = `
+    <div class="summary-block">
+      <h3>Overview</h3>
+      <p>${MU.escapeHTML(typeof summary === 'string' ? summary : summary.overview)}</p>
+    </div>
+    <div class="summary-block">
+      <h3>Key Points</h3>
+      <ul>${(summary.keyPoints || []).map(p => `<li>${MU.escapeHTML(p)}</li>`).join('')}</ul>
+    </div>
+    <div class="summary-block">
+      <h3>Action Items</h3>
+      <ul>${(summary.actionItems || []).map(a => `<li>${MU.escapeHTML(a)}</li>`).join('')}</ul>
+    </div>
+    <div class="summary-block">
+      <h3>Stats</h3>
+      <p>Duration: ${duration} | Words: ${wordCount} | Speakers: ${speakers.length}</p>
+    </div>
+  `;
+}
+
+/* ========== MEETING STORAGE ========== */
+function saveMeeting() {
+  const meetings = JSON.parse(storage.getItem('gmn_meetings') || '[]');
+  meetings.unshift({
+    id: Date.now(),
+    date: new Date().toISOString(),
+    duration: formatTime(timerSeconds),
+    transcript: [...transcript],
+    wordCount: MU.wordCount(transcript),
+    speakers: [...new Set(transcript.map(e => e.speaker))].length
+  });
+  // Keep max 50 meetings
+  if (meetings.length > 50) meetings.length = 50;
+  storage.setItem('gmn_meetings', JSON.stringify(meetings));
+}
+
+function renderMeetingsList() {
+  const meetings = JSON.parse(storage.getItem('gmn_meetings') || '[]');
+  const list = document.getElementById('meetings-list');
+  if (meetings.length === 0) {
+    list.innerHTML = `<div class="no-content">${localeStrings.no_meetings || 'No meetings yet'}</div>`;
+    return;
+  }
+  list.innerHTML = meetings.map(m => `
+    <div class="meeting-card">
+      <div class="m-title">${new Date(m.date).toLocaleDateString()} — ${m.duration}</div>
+      <div class="m-meta">${m.wordCount} words, ${m.speakers} speaker(s)</div>
+      <div class="m-actions">
+        <button onclick="loadMeeting(${m.id})">Open</button>
+        <button onclick="exportSavedMeeting(${m.id})">Export</button>
+        <button class="del" onclick="deleteMeeting(${m.id})">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function loadMeeting(id) {
+  const meetings = JSON.parse(storage.getItem('gmn_meetings') || '[]');
+  const m = meetings.find(x => x.id === id);
+  if (!m) return;
+  if (isRecording) stopRecording();
+  transcript = m.transcript;
+  timerSeconds = m.duration.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+  document.getElementById('timer').textContent = formatTime(timerSeconds);
+  updateUI();
+  switchTab('transcript');
+  document.getElementById('summary-view').textContent = '';
+  renderTranscript();
+  hideMeetings();
+}
+
+function deleteMeeting(id) {
+  if (!confirm(localeStrings.confirm_delete || 'Delete this meeting?')) return;
+  let meetings = JSON.parse(storage.getItem('gmn_meetings') || '[]');
+  meetings = meetings.filter(m => m.id !== id);
+  storage.setItem('gmn_meetings', JSON.stringify(meetings));
+  renderMeetingsList();
+}
+
+function exportSavedMeeting(id) {
+  const meetings = JSON.parse(storage.getItem('gmn_meetings') || '[]');
+  const m = meetings.find(x => x.id === id);
+  if (!m) return;
+  doExport(m.transcript, m.duration, m.date);
+}
+
+/* ========== EXPORT ========== */
+function exportMeeting() {
+  doExport(transcript, formatTime(timerSeconds), new Date().toISOString());
+}
+
+function doExport(trans, duration, date) {
+  const text = `MEETING NOTES — ${new Date(date).toLocaleString()}\nDuration: ${duration}\n${'='.repeat(40)}\n\n` +
+    trans.map(e => `[${e.time}] ${e.speaker}: ${e.text}`).join('\n');
+
+  const blob = new Blob([text], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `meeting-${new Date(date).toISOString().slice(0, 10)}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ========== NOTION EXPORT (M2) ========== */
+function exportToNotion() {
+  var payload = MU.notionPayload(transcript, 'Meeting Notes', new Date().toISOString());
+  var txt = JSON.stringify(payload, null, 2);
+  var nb = document.getElementById('btn-notion');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function(){ if(nb)nb.textContent='Copied'; }, function(){ if(nb)nb.textContent='Notion'; });
+  } else { console.log('Notion payload:', txt); if(nb)nb.textContent='Ready'; }
+}
+
+/* ========== NEW MEETING ========== */
+function newMeeting() {
+  if (isRecording) stopRecording();
+  transcript = [];
+  interimText = '';
+  timerSeconds = 0;
+  speakerCount = 1;
+  lastSpeechTime = 0;
+  document.getElementById('timer').textContent = '00:00:00';
+  document.getElementById('transcript-view').innerHTML = `<div class="no-content">${localeStrings.no_speech || 'Press Start to begin recording'}</div>`;
+  document.getElementById('summary-view').innerHTML = '<div class="no-content">Record a meeting first, then generate a summary</div>';
+  switchTab('transcript');
+  updateUI();
+}
+
+/* ========== i18n ========== */
+async function loadLocale(code) {
+  try {
+    const res = await fetch(`locales/${code}.json`);
+    localeStrings = await res.json();
+    applyLocale();
+  } catch (e) {
+    if (code !== 'en') loadLocale('en');
+  }
+}
+
+function applyLocale() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (localeStrings[key]) el.textContent = localeStrings[key];
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.dataset.i18nPlaceholder;
+    if (localeStrings[key]) el.placeholder = localeStrings[key];
+  });
+  // RTL for Arabic
+  document.body.dir = currentLocale === 'ar' ? 'rtl' : 'ltr';
+}
+
+function changeLocale(code) {
+  currentLocale = code;
+  storage.setItem('gmn_locale', code);
+  loadLocale(code);
+}
+
+function updateMeetingsUsed() {
+  const el = document.getElementById('meetings-used');
+  if (el) el.textContent = `${meetingCount} / ${FREE_LIMIT}`;
+  const subEl = document.getElementById('sub-status');
+  if (subEl) subEl.textContent = isPro ? 'Pro' : 'Free Trial';
+}
+
+/* ========== START ========== */
+init();
+</script>
+<script src="https://aeternusvita.io/widget/cross-promo.js"></script>
+</body>
+</html>

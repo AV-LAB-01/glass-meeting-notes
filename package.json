@@ -1,0 +1,13 @@
+{
+  "name": "glass-meeting-notes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Live meeting transcription + AI summary HUD for smart glasses (static web app / PWA).",
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
