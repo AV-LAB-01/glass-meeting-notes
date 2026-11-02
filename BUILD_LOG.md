@@ -10,3 +10,7 @@
 - Added 9 regression tests (17 total): media-free demo lifecycle, safe local summaries, saved-meeting restoration, phone sizing, PWA paths, word counting, timestamps/newlines and HTML escaping.
 - Verification: all 7 JavaScript/module files outside dist pass node --check; index/demo inline scripts parse; both dist entry points and all 6 local src/href references exist.
 - Limits: DOM/phone sizing checks use a Node VM harness, not a real browser or device. Live speech, camera, service-worker browser lifecycle and placeholder auth/payment integrations remain untested. Browser scripts still include existing external CDN/analytics references. No changes made to Unreal stubs.
+
+## 2026-11-02 — re-verify (claude, light pass)
+- Verified: `npm test` (node --test) -> 17/17 pass. Nothing failing; no code changes.
+- Committed hub-generated AGENTS.md / AUTOPILOT-HANDOFF.md / source-of-truth.htm / style-sheets/ that were untracked. Not pushed.

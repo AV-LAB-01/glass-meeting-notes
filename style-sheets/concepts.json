@@ -1,0 +1,47 @@
+{
+ "HERO": "a notepad glyph with a recording dot and a tick line",
+ "items": [
+  {
+   "id": "ui-notepad",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "The notepad glyph recording. Glanceable indigo-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous indigo line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, indigo #4F46E5, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Meeting Notes P0 build, ui set."
+  },
+  {
+   "id": "ui-action-item",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Action item line with a tick. Glanceable indigo-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous indigo line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, indigo #4F46E5, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Meeting Notes P0 build, ui set."
+  },
+  {
+   "id": "ui-summary",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Summary card with three bullet slots. Glanceable indigo-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous indigo line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, indigo #4F46E5, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Meeting Notes P0 build, ui set."
+  },
+  {
+   "id": "ui-consent",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Recording consent glyph for everyone in the room. Glanceable indigo-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous indigo line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, indigo #4F46E5, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Meeting Notes P0 build, ui set."
+  },
+  {
+   "id": "store-lifestyle",
+   "group": "store",
+   "w": 768,
+   "h": 1344,
+   "prompt": "Two people in a bright meeting room, one wearing glasses. Glanceable indigo-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous indigo line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Full-bleed composition, palette panel #0F172A, text #FFFFFF, indigo #4F46E5, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 768×1344. For the Meeting Notes P0 build, store set."
+  },
+  {
+   "id": "ui-sent",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Sent and paused glyphs. Glanceable indigo-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous indigo line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, indigo #4F46E5, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Meeting Notes P0 build, ui set."
+  }
+ ]
+}
