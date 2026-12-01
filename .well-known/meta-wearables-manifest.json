@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Glass Meeting Notes",
+  "description": "Live meeting transcription and AI summary on Meta Ray-Ban smart glasses. Real-time speech-to-text on your HUD.",
+  "appearance": {
+    "theme_color": "#4F46E5",
+    "icon": {
+      "src": "icon-192.png",
+      "type": "monochrome"
+    }
+  }
+}
